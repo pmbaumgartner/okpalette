@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+## 1.1.2 - 2026-12-28
+
+### Changed
+
+- CLI help now explains each command and flag with examples. Usage errors
+  point to the relevant help.
+- The README covers `uvx`, `uv tool install`, and `uv run`, with a gallery
+  of palette examples.
+
 ### Fixed
 
 - The CLI now reports a short error when a requested palette size exceeds the
