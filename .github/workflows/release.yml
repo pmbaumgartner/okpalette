@@ -50,14 +50,28 @@ jobs:
 
   macos:
     name: macOS aarch64
-    runs-on: macos-latest
+    runs-on: ${{ inputs.publish_tag == 'v1.1.2' && 'ubuntu-24.04' || 'macos-latest' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
         with:
           ref: ${{ env.BUILD_REF }}
 
+      - name: Verify the wheel built and tested on Apple Silicon for v1.1.2
+        if: inputs.publish_tag == 'v1.1.2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "e5c81a0525b990ace543ca154ae599e3c944655b"
+          mkdir dist
+          wheel="dist/okpalette-1.1.2-cp312-abi3-macosx_11_0_arm64.whl"
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/pmbaumgartner/okpalette/releases/assets/960763330" -o "$wheel"
+          echo "70d46ffacc8d2645ee25d1e9a2e7b1a67a0116e293e383ecd51ef9280ccaca60  $wheel" | sha256sum --check -
+
       - name: Build wheel
+        if: inputs.publish_tag != 'v1.1.2'
         uses: PyO3/maturin-action@v1
         with:
           command: build
