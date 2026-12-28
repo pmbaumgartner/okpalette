@@ -6,7 +6,7 @@ use crate::algorithm::{generate_constrained_palette, PaletteAnchors, PaletteOpti
 use crate::candidates::{BackgroundFilter, Candidate, CandidateConstraints, GridSize};
 use crate::color::{ColorblindMode, Rgb8};
 use crate::distance::DistanceWeights;
-use crate::error::{GlasbeyError, Result};
+use crate::error::{OkPaletteError, Result};
 
 use self::assignment::assign_generated_palette;
 use self::graph::build_label_graph;
@@ -106,7 +106,7 @@ pub(crate) fn select_label_palette(options: LabelPaletteOptions<'_>) -> Result<V
 
 fn validate_options(options: LabelPaletteOptions<'_>) -> Result<ValidatedLabelGeometry<'_>> {
     if !(1..=3).contains(&options.dimension) {
-        return Err(GlasbeyError::InvalidLabelPaletteInput {
+        return Err(OkPaletteError::InvalidLabelPaletteInput {
             message: "dimension must be 1, 2, or 3",
         });
     }
@@ -115,36 +115,36 @@ fn validate_options(options: LabelPaletteOptions<'_>) -> Result<ValidatedLabelGe
         .label_ids
         .len()
         .checked_mul(options.dimension)
-        .ok_or(GlasbeyError::InvalidLabelPaletteInput {
+        .ok_or(OkPaletteError::InvalidLabelPaletteInput {
             message: "coordinates length is too large",
         })?;
     if options.coordinates.len() != expected_coordinate_count {
-        return Err(GlasbeyError::InvalidLabelPaletteInput {
+        return Err(OkPaletteError::InvalidLabelPaletteInput {
             message: "coordinates length must equal label_ids length times dimension",
         });
     }
 
     if options.fixed_colors.len() != options.label_count {
-        return Err(GlasbeyError::InvalidLabelPaletteInput {
+        return Err(OkPaletteError::InvalidLabelPaletteInput {
             message: "fixed_colors length must equal label_count",
         });
     }
 
     if options.neighbors == 0 {
-        return Err(GlasbeyError::InvalidLabelPaletteInput {
+        return Err(OkPaletteError::InvalidLabelPaletteInput {
             message: "neighbors must be positive",
         });
     }
 
     if let Some(max_points) = options.max_points {
         if max_points == 0 {
-            return Err(GlasbeyError::InvalidLabelPaletteInput {
+            return Err(OkPaletteError::InvalidLabelPaletteInput {
                 message: "max_points must be positive or None",
             });
         }
 
         if options.label_ids.len() > max_points && max_points < options.label_count {
-            return Err(GlasbeyError::InvalidLabelPaletteInput {
+            return Err(OkPaletteError::InvalidLabelPaletteInput {
                 message: "max_points must be at least the number of labels",
             });
         }
@@ -152,7 +152,7 @@ fn validate_options(options: LabelPaletteOptions<'_>) -> Result<ValidatedLabelGe
 
     for &coordinate in options.coordinates {
         if !coordinate.is_finite() {
-            return Err(GlasbeyError::InvalidLabelPaletteInput {
+            return Err(OkPaletteError::InvalidLabelPaletteInput {
                 message: "coordinates must be finite",
             });
         }
@@ -160,7 +160,7 @@ fn validate_options(options: LabelPaletteOptions<'_>) -> Result<ValidatedLabelGe
 
     for &label_id in options.label_ids {
         if label_id >= options.label_count {
-            return Err(GlasbeyError::InvalidLabelPaletteInput {
+            return Err(OkPaletteError::InvalidLabelPaletteInput {
                 message: "label IDs must be less than label_count",
             });
         }
@@ -237,7 +237,7 @@ mod tests {
 
         assert!(matches!(
             error,
-            GlasbeyError::InsufficientBackgroundContrast {
+            OkPaletteError::InsufficientBackgroundContrast {
                 role: "fixed_colors",
                 ..
             }

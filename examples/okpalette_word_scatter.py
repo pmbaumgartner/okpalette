@@ -111,7 +111,7 @@ def turbo_colors(count: int) -> list[str]:
 
 def position_aware_turbo_palette(data: WordScatter) -> dict[str, str]:
     colors = turbo_colors(len(data.label_order))
-    edges = _position_edges(data, neighbors=2)
+    edges = _position_edges(data, neighbor_labels=2)
     best_order = _best_color_order(colors, edges)
     return {
         label: colors[color_index]
@@ -131,7 +131,7 @@ def okpalette_generated_palette(data: WordScatter) -> dict[str, str]:
     )
 
 
-def _position_edges(data: WordScatter, *, neighbors: int) -> list[WeightedEdge]:
+def _position_edges(data: WordScatter, *, neighbor_labels: int) -> list[WeightedEdge]:
     grouped: dict[str, list[Point2D]] = {label: [] for label in data.label_order}
     for position, label in zip(data.positions, data.labels, strict=True):
         grouped[label].append(position)
@@ -155,7 +155,7 @@ def _position_edges(data: WordScatter, *, neighbors: int) -> list[WeightedEdge]:
             ),
             key=lambda item: (item[0], item[1]),
         )
-        selected_pairs.update(pair for _distance, pair in nearest[:neighbors])
+        selected_pairs.update(pair for _distance, pair in nearest[:neighbor_labels])
 
     return [
         (left, right, 1.0 / (pair_distances[(left, right)] + 0.02))
@@ -174,13 +174,13 @@ def _closest_distance(left_points: list[Point2D], right_points: list[Point2D]) -
 
 
 def _best_color_order(colors: list[str], edges: list[WeightedEdge]) -> tuple[int, ...]:
-    color_labs = [_hex_to_oklab(color) for color in colors]
+    oklab_colors = [_hex_to_oklab(color) for color in colors]
     distances = [
         [
             _oklab_distance(left, right)
-            for right in color_labs
+            for right in oklab_colors
         ]
-        for left in color_labs
+        for left in oklab_colors
     ]
     best_order = tuple(range(len(colors)))
     best_score = _assignment_score(best_order, edges, distances)
@@ -221,7 +221,7 @@ def save_word_scatter_demo(output_base: Path) -> Path:
     import matplotlib.pyplot as plt
 
     data = build_word_scatter()
-    edges = _position_edges(data, neighbors=2)
+    edges = _position_edges(data, neighbor_labels=2)
     palettes = [
         ("Turbo in word order", turbo_palette(data.label_order)),
         ("Same Turbo colors, position-aware reorder", position_aware_turbo_palette(data)),

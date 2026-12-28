@@ -1,5 +1,5 @@
 use crate::color::Rgb8;
-use crate::error::{GlasbeyError, Result};
+use crate::error::{OkPaletteError, Result};
 
 /// Parse `RGB`, `#RGB`, `RRGGBB`, or `#RRGGBB` ASCII hexadecimal notation.
 pub fn parse_hex_color(input: &str) -> Result<Rgb8> {
@@ -8,7 +8,7 @@ pub fn parse_hex_color(input: &str) -> Result<Rgb8> {
     match hex.len() {
         3 => parse_shorthand_hex(hex),
         6 => parse_full_hex(hex),
-        length => Err(GlasbeyError::InvalidHexLength { length }),
+        length => Err(OkPaletteError::InvalidHexLength { length }),
     }
 }
 
@@ -43,7 +43,7 @@ fn parse_hex_byte(byte: u8, index: usize) -> Result<u8> {
         b'0'..=b'9' => Ok(byte - b'0'),
         b'a'..=b'f' => Ok(byte - b'a' + 10),
         b'A'..=b'F' => Ok(byte - b'A' + 10),
-        _ => Err(GlasbeyError::InvalidHexDigit {
+        _ => Err(OkPaletteError::InvalidHexDigit {
             index,
             ch: char::from(byte),
         }),
@@ -88,7 +88,7 @@ mod tests {
             assert!(
                 matches!(
                     parse_hex_color(input),
-                    Err(GlasbeyError::InvalidHexLength { .. })
+                    Err(OkPaletteError::InvalidHexLength { .. })
                 ),
                 "{input:?} should fail with invalid length"
             );
@@ -101,7 +101,7 @@ mod tests {
             assert!(
                 matches!(
                     parse_hex_color(input),
-                    Err(GlasbeyError::InvalidHexDigit { .. })
+                    Err(OkPaletteError::InvalidHexDigit { .. })
                 ),
                 "{input:?} should fail with invalid digit"
             );

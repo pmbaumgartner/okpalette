@@ -1,5 +1,5 @@
 use crate::color::Rgb8;
-use crate::error::{GlasbeyError, Result};
+use crate::error::{OkPaletteError, Result};
 
 const MAX_IMAGE_BYTES: usize = 100 * 1024 * 1024;
 
@@ -29,20 +29,20 @@ pub fn render_palette_png(colors: &[Rgb8], width: u32, height: u32) -> Result<Ve
     let row_bytes = usize::try_from(width)
         .ok()
         .and_then(|width| width.checked_mul(3))
-        .ok_or(GlasbeyError::InvalidRenderRequest {
+        .ok_or(OkPaletteError::InvalidRenderRequest {
             message: "palette image dimensions are too large",
         })?;
     let image_bytes = row_bytes
         .checked_mul(
-            usize::try_from(height).map_err(|_| GlasbeyError::InvalidRenderRequest {
+            usize::try_from(height).map_err(|_| OkPaletteError::InvalidRenderRequest {
                 message: "palette image dimensions are too large",
             })?,
         )
-        .ok_or(GlasbeyError::InvalidRenderRequest {
+        .ok_or(OkPaletteError::InvalidRenderRequest {
             message: "palette image dimensions are too large",
         })?;
     if image_bytes > MAX_IMAGE_BYTES {
-        return Err(GlasbeyError::InvalidRenderRequest {
+        return Err(OkPaletteError::InvalidRenderRequest {
             message: "palette image dimensions are too large",
         });
     }
@@ -67,12 +67,12 @@ pub fn render_palette_png(colors: &[Rgb8], width: u32, height: u32) -> Result<Ve
         encoder.set_depth(png::BitDepth::Eight);
         let mut writer = encoder
             .write_header()
-            .map_err(|error| GlasbeyError::PngEncoding {
+            .map_err(|error| OkPaletteError::PngEncoding {
                 message: error.to_string(),
             })?;
         writer
             .write_image_data(&pixels)
-            .map_err(|error| GlasbeyError::PngEncoding {
+            .map_err(|error| OkPaletteError::PngEncoding {
                 message: error.to_string(),
             })?;
     }
@@ -81,22 +81,22 @@ pub fn render_palette_png(colors: &[Rgb8], width: u32, height: u32) -> Result<Ve
 
 fn validate_render_request(colors: &[Rgb8], width: u32, height: u32) -> Result<()> {
     if colors.is_empty() {
-        return Err(GlasbeyError::InvalidRenderRequest {
+        return Err(OkPaletteError::InvalidRenderRequest {
             message: "palette must contain at least one color",
         });
     }
     if width == 0 || height == 0 {
-        return Err(GlasbeyError::InvalidRenderRequest {
+        return Err(OkPaletteError::InvalidRenderRequest {
             message: "image dimensions must be positive",
         });
     }
 
     let color_count =
-        u32::try_from(colors.len()).map_err(|_| GlasbeyError::InvalidRenderRequest {
+        u32::try_from(colors.len()).map_err(|_| OkPaletteError::InvalidRenderRequest {
             message: "palette image dimensions are too large",
         })?;
     if width < color_count {
-        return Err(GlasbeyError::InvalidRenderRequest {
+        return Err(OkPaletteError::InvalidRenderRequest {
             message: "width must be at least the number of colors",
         });
     }

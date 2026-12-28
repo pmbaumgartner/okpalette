@@ -11,14 +11,16 @@ Fast, deterministic categorical color palettes for Python, Rust, and the command
 
 ![Twelve default okpalette colors](https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-default.png)
 
-Use `okpalette` when you need distinct, stable colors for labels, plots, dashboards, or reports.
+A **categorical palette** gives distinct colors to groups with no inherent order.
+Plotting libraries also call these **qualitative palettes**. Use `okpalette` for
+stable colors in plots, dashboards, or reports.
 
 ## Why okpalette?
 
-- **Any number of colors.** Fixed palettes like `tab10` or `tab20` run out; `okpalette` generates as many maximally distinct colors as you ask for.
+- **Flexible palette size.** Go beyond fixed palettes like `tab10` or `tab20`. Choose any size up to the number of available candidate colors.
 - **Deterministic.** The same inputs always produce the same colors, so charts stay consistent across runs and machines.
 - **Stable extension.** Grow a palette or extend your brand colors without changing the colors you already use.
-- **Position-aware label colors.** Labels that sit close together in a plot get the most distinct colors.
+- **Position-aware color assignment.** Give nearby groups of points colors that are easier to tell apart.
 - **Constraints.** Control lightness, chroma, and hue; keep colors separated from a background; optimize under colorblind simulations.
 - **Lightweight.** No required Python dependencies. The core is written in Rust and is also available as a Rust crate.
 
@@ -94,53 +96,53 @@ okpalette create 8
 
 ## Gallery
 
-Each swatch below has 12 colors. The options are explained in
+Each palette preview below shows 12 color swatches. The options are explained in
 [Extend Colors](#extend-colors), [Tune Appearance](#tune-appearance), and
 [Map Labels To Colors](#map-labels-to-colors).
 
 **Default:** `create_palette(12)`
 
-<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-default.png" alt="default palette swatch" width="600">
+<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-default.png" alt="Default palette preview" width="600">
 
 **Extend brand colors (the first two are kept):** `extend_palette(["#0057b8", "#ffd700"], 12)`
 
-<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-extend.png" alt="extend palette swatch" width="600">
+<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-extend.png" alt="Palette preview with two existing brand colors followed by ten new colors" width="600">
 
-**High contrast against a dark background:** `create_palette(12, background="#1e1e1e", background_contrast="high")`
+**High contrast against a dark background:** `create_palette(12, background="#1e1e1e", background_contrast="wcag")`
 
-<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-background.png" alt="background palette swatch" width="600">
+<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-background.png" alt="Palette preview on a dark background with at least 3:1 contrast" width="600">
 
 **Red-green colorblind-aware:** `create_palette(12, colorblind_mode="red-green")`
 
-<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-red-green.png" alt="red green palette swatch" width="600">
+<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-red-green.png" alt="Palette preview optimized for red-green color vision deficiencies" width="600">
 
 **Muted:** `create_palette(12, chroma=(0.02, 0.12))`
 
-<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-muted.png" alt="muted palette swatch" width="600">
+<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-muted.png" alt="Muted palette preview" width="600">
 
-**Bright:** `create_palette(12, chroma=(0.10, None))`
+**Higher minimum chroma:** `create_palette(12, chroma=(0.10, None))`
 
-<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-bright.png" alt="bright palette swatch" width="600">
+<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-bright.png" alt="Palette preview with higher minimum chroma" width="600">
 
 **Mid lightness:** `create_palette(12, lightness=(0.30, 0.80))`
 
-<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-mid-lightness.png" alt="mid lightness palette swatch" width="600">
+<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-mid-lightness.png" alt="Palette preview with mid-range lightness" width="600">
 
 **Warm hues:** `create_palette(12, hue=(330, 100))`
 
-<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-warm.png" alt="warm palette swatch" width="600">
+<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-warm.png" alt="Warm palette preview" width="600">
 
 **Cool hues:** `create_palette(12, hue=(150, 280))`
 
-<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-cool.png" alt="cool palette swatch" width="600">
+<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-cool.png" alt="Cool palette preview" width="600">
 
 **Coarse grid (faster search):** `create_palette(12, grid_size="coarse")`
 
-<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-coarse.png" alt="coarse palette swatch" width="600">
+<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-coarse.png" alt="Palette preview from a coarse RGB grid" width="600">
 
 **Fine grid (wider search):** `create_palette(12, grid_size="fine")`
 
-<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-fine.png" alt="fine palette swatch" width="600">
+<img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/palette-fine.png" alt="Palette preview from a fine RGB grid" width="600">
 
 **Position-aware labels:** `create_label_palette(positions, labels)`, compared with a colormap sampled in label order
 
@@ -151,7 +153,7 @@ Each swatch below has 12 colors. The options are explained in
 `okpalette` has no required Matplotlib, Altair, or Plotly dependency. The
 default output is a list of lowercase hex strings, which all three libraries
 accept directly. Use `format="rgb01"` for Matplotlib APIs that specifically
-expect normalized RGB tuples.
+expect normalized sRGB tuples.
 
 Matplotlib color cycles and colormaps:
 
@@ -243,13 +245,14 @@ contains eight generated colors when `brand` contains two colors.
 
 ## Map Labels To Colors
 
-Use `create_label_palette()` when positions should influence which label gets
-which color. Nearby or overlapping labels are assigned more distinct colors.
+Use `create_label_palette()` for position-aware color assignment. The generator
+selects a set of colors, then uses point positions to decide which label gets
+each color. It favors greater color differences between nearby groups.
 
 <img src="https://raw.githubusercontent.com/pmbaumgartner/okpalette/main/examples/output/label-palette-comparison.png" alt="Ten overlapping groups colored with Turbo in label order and with create_label_palette" width="600">
 
-Each group of points above is a separate label, and each group overlaps its
-neighbors. Sampling a colormap such as Turbo in label order (top) gives
+Each point above has a category label. All points with the same label share a
+color. Sampling a colormap such as Turbo in label order (top) gives
 neighboring groups nearly the same color, so they blur together.
 `create_label_palette()` (bottom) assigns colors so overlapping groups stay
 distinct. For a larger example,
@@ -268,8 +271,19 @@ colors = create_label_palette(positions, labels)
 `positions` may be 1D scalars or 1D, 2D, or 3D coordinate rows, as lists,
 tuples, NumPy arrays, or similar array-likes. Coordinates must be finite, and
 `positions` and `labels` must have the same length. Labels may be strings,
-integers, tuples, or other hashable Python objects. The returned dict preserves
-first-seen label order.
+integers, tuples, or other hashable Python objects. Python gives each distinct
+label an integer ID in first-seen order. The returned dict keeps the original
+labels as keys in that order.
+
+Two options control how positions influence the assignment.
+
+- With `neighbors=8`, each sampled point contributes up to eight neighbors.
+  These are the nearest points with other labels. Several can belong to the same group.
+- `max_points=50_000` limits the points used to find neighbors. Above that
+  limit, the generator samples deterministically by label. It reserves one
+  slot per label and divides extra slots in proportion to the points left in
+  each group. It picks evenly spaced indices in each group's input order.
+  Use `max_points=None` for all points.
 
 Keep specific label colors fixed:
 
@@ -296,13 +310,30 @@ colors = create_label_palette_from_columns(
 
 ## Tune Appearance
 
+### Seed Colors And Colors To Avoid
+
+Seed colors (`seed_colors`) and colors to avoid (`avoid_colors`) are **distance
+anchors**. The generator favors new colors far from these anchors and excludes
+exact matches. Neither option adds colors to the result.
+
+Use seeds for colors that must also pass the WCAG background check when it is
+enabled. Use `avoid_colors` for colors that can skip that check. To keep a
+color in the result, [extend a palette](#extend-colors) or assign it to a
+label with `fixed_colors`.
+
 ### Background Contrast
 
 By default, palettes are generated without a background constraint. Pass both
-`background` and `background_contrast` when you want colors separated from a
-known plotting background. Use `"normal"` for the OKLab background-separation
-heuristic, or `"high"` / `"wcag"` for WCAG 2.2 non-text contrast of at least
-`3.0:1` against every configured background color.
+`background` and `background_contrast` to check one or more backgrounds.
+
+- `"wcag"` (alias `"high"`) requires a WCAG 2.2 non-text contrast ratio of at
+  least `3:1` against every supplied background. It uses relative luminance
+  and checks generated colors, seeds, existing colors and fixed label colors.
+- `"normal"` filters candidate colors by weighted OKLab distance from every
+  background, including any selected color vision deficiency simulations.
+
+The background check alone cannot establish WCAG compliance for a whole
+chart. Other adjacent colors, such as two touching bars, can also matter.
 
 ```python
 colors = create_palette(
@@ -319,13 +350,9 @@ colors = create_palette(
     16,
     avoid_colors=["#000000"],
     background=["#ffffff", "#f2f2f2"],
-    background_contrast="high",
+    background_contrast="wcag",
 )
 ```
-
-`background` accepts one color or a sequence of colors and filters candidates
-against those backgrounds. `avoid_colors` keeps exact colors out of the palette
-and uses them as distance anchors.
 
 ### Colorblind-Aware Generation
 
@@ -343,27 +370,36 @@ compatibility alias, but `"red-green"` is the preferred spelling. The feature
 uses Machado, Oliveira, and Fernandes 2009 severity-`1.0` matrices on linear
 sRGB and optimizes the worst-case OKLab distance across ordinary vision and the
 selected simulations. It does not make a palette universally accessible or
-colorblind-safe. If you also set
-`background_contrast="high"` or `"wcag"`, WCAG contrast is still checked against
-the ordinary sRGB background, not against simulated colors.
+colorblind-safe. With `background_contrast="wcag"` (alias `"high"`), the
+contrast check uses the original sRGB colors and backgrounds.
 
 ### Lightness, Chroma, And Hue
 
 ```python
 muted = create_palette(12, chroma=(0.02, 0.12))
-bright = create_palette(12, chroma=(0.10, None))
+higher_chroma = create_palette(12, chroma=(0.10, None))
 mid_lightness = create_palette(12, lightness=(0.30, 0.80))
 
 warm = create_palette(10, hue=(330, 100))
 cool = create_palette(10, hue=(150, 280))
 ```
 
-`lightness` is OKLab `L` in `0..1`. `chroma` is OKLCH chroma; `None` leaves a
-bound open. `hue` is OKLCH degrees in `0..360`; ranges can wrap around zero.
+`lightness` is OKLab `L` in `0..1`. `chroma` limits how far a color lies from
+gray in OKLCH. Use `None` to leave a bound open. `hue` is the OKLCH angle in
+degrees from 0 to 360. A range can wrap around zero.
+
+The weights control how the generator compares two colors. For differences
+`dL`, `da` and `db` along the OKLab axes, the squared distance is
+`lightness_weight * dL² + chroma_weight * (da² + db²)`.
+Since `chroma_weight` applies to the a and b axes, it also weights hue
+differences between colors of equal chroma.
 
 ### Grid Size
 
-`grid_size` controls how many candidate colors are searched.
+`grid_size` accepts a resolution preset or an integer step from 1 to 255 for
+each RGB channel. Smaller steps generally give more candidates. Each channel
+always includes 0 and 255, so a step of 250 gives three values (0, 250, 255)
+and 27 possible colors before filtering.
 
 ```python
 quick = create_palette(24, grid_size="coarse")  # step 16
@@ -377,7 +413,9 @@ to relax `lightness`, `chroma`, `hue`, or `grid_size`.
 
 ## Output Formats
 
-Use RGB tuples when that fits your plotting library better:
+Use `rgb` for 8-bit sRGB tuples (integers from 0 to 255) or `rgb01` for
+normalized sRGB tuples (floats from 0 to 1). Normalization divides each
+channel by 255 and keeps the sRGB encoding.
 
 ```python
 rgb = create_palette(5, format="rgb")
@@ -479,10 +517,11 @@ let generator = PaletteGenerator::new()
     .colorblind_mode(ColorblindMode::All);
 
 let colors = generator.generate(12).unwrap();
+// Generate 10 additional colors using the first two as distance anchors.
 let new_colors = generator.generate_extension(&colors[..2], 10).unwrap();
 ```
 
-`LabelPaletteRequest` exposes the position-aware label generator. Typed colors,
+`LabelPaletteRequest` supports position-aware color assignment. Typed colors,
 constraints, parsing, and SVG/PNG rendering are also available from the crate
 root; candidate search and label-assignment internals remain private. See the
 full API on [docs.rs](https://docs.rs/okpalette).
@@ -580,9 +619,11 @@ save_palette(palette, path, *, width=1246, height=154)
 
 ## How It Works
 
-`okpalette` uses a greedy Glasbey-style algorithm. It starts with anchor colors
-such as seeds, avoid colors, and the background, then repeatedly chooses the
-candidate color that is farthest from the nearest anchor or selected color.
+`okpalette` uses **farthest point sampling**, a greedy Glasbey-style algorithm.
+Seed colors, colors to avoid and backgrounds all serve as distance anchors.
+For each candidate, the generator finds the distance to the nearest anchor or
+previously selected color. It picks the candidate with the largest such
+distance. Without anchors, the first pick is the first eligible grid color.
 
 Distances are measured in OKLab. Lightness, chroma, and hue constraints are
 applied through OKLab and OKLCH before colors are selected.
@@ -592,10 +633,10 @@ of ordinary OKLab distance and the OKLab distance after each selected Machado
 2009 severity-`1.0` simulation. This is a generation objective for palettes
 tested under selected CVD simulations, not an accessibility certification.
 
-For label palettes, `okpalette` builds a weighted label-neighborhood graph from
-the input positions, then uses that graph while choosing and assigning colors.
-The default `max_points=50_000` bounds graph construction for large datasets;
-use `max_points=None` to opt into all-points preprocessing.
+For label palettes, `okpalette` builds a graph linking labels whose points
+are neighbors. Close, frequent neighbors give a pair of labels more weight.
+The graph guides assignment of the selected colors. Fixed colors stay with
+their labels and serve as distance anchors when selecting the other colors.
 
 The result is deterministic, fast, and stable when extending a palette. It is
 not a global optimizer.

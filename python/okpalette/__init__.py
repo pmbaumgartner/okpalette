@@ -83,7 +83,23 @@ def create_palette(
     colorblind_mode: Optional[ColorblindMode] = None,
     format: ColorFormat = "hex",
 ) -> Palette:
-    """Create a deterministic categorical palette; zero returns an empty palette."""
+    """Create a deterministic palette for unordered categories. Zero returns an empty palette.
+
+    Seed colors and colors to avoid are distance anchors. The generator favors
+    colors far from them and excludes exact matches from new picks. The WCAG
+    background check applies to seed_colors and skips avoid_colors. Use
+    extend_palette to include existing colors in the result.
+
+    With a background, "wcag" (alias "high") requires at least 3:1 contrast
+    against each background. "normal" uses weighted OKLab distance, including
+    any selected color vision deficiency simulations.
+
+    The squared distance is lightness_weight * dL² + chroma_weight * (da² + db²).
+    The a and b axes capture differences in hue as well as chroma.
+
+    grid_size accepts a resolution preset or an RGB channel step. A step of
+    250 samples 0, 250 and 255 per channel, giving 27 colors before filtering.
+    """
 
     size = validate_nonnegative_size("palette_size", palette_size)
     output_format = validate_format(format)
@@ -124,7 +140,11 @@ def extend_palette(
     colorblind_mode: Optional[ColorblindMode] = None,
     format: ColorFormat = "hex",
 ) -> Palette:
-    """Extend to a final target size, optionally returning only the generated portion."""
+    """Extend to a final target size, optionally returning only the generated portion.
+
+    Existing colors count toward target_size. See create_palette for how
+    seed_colors and avoid_colors guide selection without adding to the size.
+    """
 
     if type(include_existing) is not bool:
         raise ValueError("include_existing must be a boolean")
@@ -173,7 +193,20 @@ def create_label_palette(
     max_points: Optional[int] = 50_000,
     format: ColorFormat = "hex",
 ) -> dict[Hashable, ColorOut]:
-    """Create a deterministic palette keyed by labels and informed by positions."""
+    """Assign colors to category labels using the positions of their points.
+
+    Each point has one label. Points with the same label share a color.
+    Positions guide assignment of the selected colors to labels. The result
+    keeps labels in first-seen order. Use fixed_colors to pin a label's color.
+
+    For each sampled point, neighbors limits the number of nearest points
+    considered from other groups. Several can share a label. When the point
+    count exceeds max_points, sampling reserves a slot per label and selects
+    evenly spaced indices in input order within each label. Set max_points
+    to None to use all points.
+
+    See create_palette for seed_colors, avoid_colors and distance weights.
+    """
 
     output_format = validate_format(format)
     ordered_labels, label_ids, label_to_id = _normalize_labels(labels)
@@ -230,7 +263,10 @@ def create_label_palette_from_columns(
     max_points: Optional[int] = 50_000,
     format: ColorFormat = "hex",
 ) -> dict[Hashable, ColorOut]:
-    """Create a label palette from dataframe-like columns."""
+    """Read point coordinates and category labels from dataframe-like columns.
+
+    See create_label_palette for position-aware color assignment and sampling.
+    """
 
     position_columns = _normalize_position_columns(positions)
     label_values = _column_to_list(_read_column(data, label), label)

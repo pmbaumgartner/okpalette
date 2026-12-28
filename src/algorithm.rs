@@ -6,7 +6,7 @@ use crate::candidates::{
 };
 use crate::color::{ColorProfile, ColorblindMode, Rgb8};
 use crate::distance::DistanceWeights;
-use crate::error::{GlasbeyError, Result};
+use crate::error::{OkPaletteError, Result};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct PaletteAnchors<'a> {
@@ -50,7 +50,7 @@ pub(crate) fn select_palette(
     let excluded = exact_anchor_exclusions(candidates, options.anchors);
     let available = excluded.iter().filter(|&&is_excluded| !is_excluded).count();
     if available < options.palette_size {
-        return Err(GlasbeyError::InsufficientCandidates {
+        return Err(OkPaletteError::InsufficientCandidates {
             available,
             requested: options.palette_size,
         });
@@ -94,7 +94,7 @@ fn candidate_profiles(
     candidates
         .par_iter()
         .map(|candidate| {
-            ColorProfile::from_rgb_and_normal(candidate.rgb, candidate.lab, colorblind_mode)
+            ColorProfile::from_rgb_and_normal(candidate.rgb, candidate.oklab, colorblind_mode)
         })
         .collect()
 }
@@ -177,17 +177,17 @@ fn select_farthest_candidate(nearest_distances: &[f32]) -> Option<usize> {
 mod tests {
     use super::*;
     use crate::color::Oklab;
-    use crate::test_support::{assert_unique_rgb, lab, rgb};
+    use crate::test_support::{assert_unique_rgb, oklab, rgb};
 
     fn candidate(rgb: Rgb8) -> Candidate {
         Candidate::from_rgb(rgb)
     }
 
-    fn candidate_with_lab(rgb: Rgb8, lab: Oklab) -> Candidate {
-        let oklch = lab.to_oklch();
+    fn candidate_with_oklab(rgb: Rgb8, oklab: Oklab) -> Candidate {
+        let oklch = oklab.to_oklch();
         Candidate {
             rgb,
-            lab,
+            oklab,
             chroma: oklch.c,
             hue: oklch.h,
         }
@@ -282,8 +282,8 @@ mod tests {
     #[test]
     fn seed_colors_influence_first_generated_color() {
         let candidates = vec![
-            candidate_with_lab(rgb(10, 0, 0), lab(0.1, 0.0, 0.0)),
-            candidate_with_lab(rgb(20, 0, 0), lab(0.9, 0.0, 0.0)),
+            candidate_with_oklab(rgb(10, 0, 0), oklab(0.1, 0.0, 0.0)),
+            candidate_with_oklab(rgb(20, 0, 0), oklab(0.9, 0.0, 0.0)),
         ];
         let seed_colors = [rgb(0, 0, 0)];
         let seeded_options = PaletteOptions {
@@ -350,8 +350,8 @@ mod tests {
     #[test]
     fn non_grid_anchors_influence_distance_without_reducing_selectable_count() {
         let candidates = vec![
-            candidate_with_lab(rgb(10, 0, 0), lab(0.1, 0.0, 0.0)),
-            candidate_with_lab(rgb(20, 0, 0), lab(0.9, 0.0, 0.0)),
+            candidate_with_oklab(rgb(10, 0, 0), oklab(0.1, 0.0, 0.0)),
+            candidate_with_oklab(rgb(20, 0, 0), oklab(0.9, 0.0, 0.0)),
         ];
         let avoid_colors = [rgb(0, 0, 0)];
         let options = PaletteOptions {
@@ -446,7 +446,7 @@ mod tests {
 
         assert_eq!(
             select_palette(&candidates, options),
-            Err(GlasbeyError::InsufficientCandidates {
+            Err(OkPaletteError::InsufficientCandidates {
                 available: 1,
                 requested: 2,
             })
@@ -456,8 +456,8 @@ mod tests {
     #[test]
     fn equal_score_ties_choose_lower_candidate_index() {
         let candidates = vec![
-            candidate_with_lab(rgb(10, 0, 0), lab(0.5, 0.0, 0.0)),
-            candidate_with_lab(rgb(20, 0, 0), lab(0.5, 0.0, 0.0)),
+            candidate_with_oklab(rgb(10, 0, 0), oklab(0.5, 0.0, 0.0)),
+            candidate_with_oklab(rgb(20, 0, 0), oklab(0.5, 0.0, 0.0)),
         ];
         let seed_colors = [rgb(0, 0, 0)];
         let options = PaletteOptions {

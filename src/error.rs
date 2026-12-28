@@ -35,7 +35,7 @@ pub enum OkPaletteError {
         message: &'static str,
     },
 
-    /// The lightness or chroma distance weights were invalid.
+    /// The weights for OKLab lightness or the a and b axes were invalid.
     #[error("invalid distance weights: {message}")]
     InvalidDistanceWeights {
         /// Explanation of the required weights.

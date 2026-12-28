@@ -4,7 +4,7 @@ pub(crate) fn rgb(r: u8, g: u8, b: u8) -> Rgb8 {
     Rgb8 { r, g, b }
 }
 
-pub(crate) fn lab(l: f32, a: f32, b: f32) -> Oklab {
+pub(crate) fn oklab(l: f32, a: f32, b: f32) -> Oklab {
     Oklab { l, a, b }
 }
 

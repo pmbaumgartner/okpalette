@@ -20,12 +20,12 @@ DARK_BACKGROUND = "#1e1e1e"
 def gallery() -> dict[str, dict[str, Any]]:
     return {
         "default": {"colors": create_palette(12)},
-        "extend": {"colors": extend_palette(BRAND, 12), "anchors": len(BRAND)},
+        "extend": {"colors": extend_palette(BRAND, 12), "existing_color_count": len(BRAND)},
         "background": {
             "colors": create_palette(
                 12,
                 background=DARK_BACKGROUND,
-                background_contrast="high",
+                background_contrast="wcag",
             ),
             "background": DARK_BACKGROUND,
         },
@@ -40,17 +40,17 @@ def gallery() -> dict[str, dict[str, Any]]:
     }
 
 
-def save_swatch(
+def save_palette_preview(
     path: Path,
     colors: list[str],
     *,
-    anchors: int = 0,
+    existing_color_count: int = 0,
     background: str | None = None,
 ) -> None:
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
 
-    gap = 0.35 if anchors else 0.0
+    gap = 0.35 if existing_color_count else 0.0
     pad = 0.25 if background else 0.0
     width = len(colors) + gap + 2 * pad
     height = 1.0 + 2 * pad
@@ -63,7 +63,7 @@ def save_swatch(
     if background:
         axis.add_patch(Rectangle((0, 0), width, height, color=background))
     for index, color in enumerate(colors):
-        x = pad + index + (gap if anchors and index >= anchors else 0.0)
+        x = pad + index + (gap if existing_color_count and index >= existing_color_count else 0.0)
         axis.add_patch(Rectangle((x, pad), 1.0, 1.0, color=color))
 
     fig.savefig(path, dpi=SWATCH_DPI, transparent=True)
@@ -126,13 +126,13 @@ def main() -> int:
     output_dir: Path = args.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    for name, swatch in gallery().items():
+    for name, preview in gallery().items():
         path = output_dir / f"palette-{name}.png"
-        save_swatch(
+        save_palette_preview(
             path,
-            swatch["colors"],
-            anchors=swatch.get("anchors", 0),
-            background=swatch.get("background"),
+            preview["colors"],
+            existing_color_count=preview.get("existing_color_count", 0),
+            background=preview.get("background"),
         )
         print(f"wrote {path}")
 

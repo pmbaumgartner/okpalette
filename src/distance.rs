@@ -1,7 +1,11 @@
 use crate::color::{ColorProfile, Oklab};
-use crate::error::{GlasbeyError, Result};
+use crate::error::{OkPaletteError, Result};
 
 /// Relative weights for squared distance in OKLab space.
+///
+/// For differences `dl`, `da` and `db` between two colors, the score is
+/// `lightness * dl² + chroma * (da² + db²)`. The second term accounts
+/// for changes in both hue and chroma.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DistanceWeights {
     lightness: f32,
@@ -9,22 +13,22 @@ pub struct DistanceWeights {
 }
 
 impl DistanceWeights {
-    /// Create validated lightness and chroma distance weights.
+    /// Create validated weights for lightness and the OKLab a and b axes.
     pub fn new(lightness: f32, chroma: f32) -> Result<Self> {
         if !lightness.is_finite() || !chroma.is_finite() {
-            return Err(GlasbeyError::InvalidDistanceWeights {
+            return Err(OkPaletteError::InvalidDistanceWeights {
                 message: "weights must be finite",
             });
         }
 
         if lightness < 0.0 || chroma < 0.0 {
-            return Err(GlasbeyError::InvalidDistanceWeights {
+            return Err(OkPaletteError::InvalidDistanceWeights {
                 message: "weights must be greater than or equal to zero",
             });
         }
 
         if lightness == 0.0 && chroma == 0.0 {
-            return Err(GlasbeyError::InvalidDistanceWeights {
+            return Err(OkPaletteError::InvalidDistanceWeights {
                 message: "at least one weight must be positive",
             });
         }
@@ -37,7 +41,8 @@ impl DistanceWeights {
         self.lightness
     }
 
-    /// Return the chroma-plane weight.
+    /// Return the shared weight on the squared differences in a and b.
+    /// Even colors with equal OKLCH chroma can differ in hue.
     pub const fn chroma(self) -> f32 {
         self.chroma
     }
@@ -92,7 +97,7 @@ mod tests {
         ] {
             assert!(matches!(
                 DistanceWeights::new(lightness, chroma),
-                Err(GlasbeyError::InvalidDistanceWeights { .. })
+                Err(OkPaletteError::InvalidDistanceWeights { .. })
             ));
         }
     }

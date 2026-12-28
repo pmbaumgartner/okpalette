@@ -13,7 +13,7 @@ from ._types import BackgroundContrast, ColorblindMode, ColorFormat, ColorLike
 from .skill_installer import AgentName, install_skill
 
 _COLOR_FORMATS = ("hex", "rgb", "rgb01")
-_BACKGROUND_CONTRASTS = ("normal", "high", "wcag")
+_BACKGROUND_CONTRASTS = ("normal", "wcag", "high")
 _COLORBLIND_MODES = ("protan", "deutan", "tritan", "red-green", "daltonism", "all")
 _AGENTS = ("codex", "claude")
 
@@ -112,14 +112,21 @@ def _add_common_palette_options(parser: argparse.ArgumentParser) -> None:
         dest="seed_colors",
         action="append",
         metavar="COLOR",
-        help="Seed color to use as a distance anchor. Repeat for multiple colors.",
+        help=(
+            "Use this seed as a distance anchor. New picks favor distant colors "
+            "and exclude exact matches. "
+            "Seeds must pass any WCAG background check. Repeat for multiple seeds."
+        ),
     )
     parser.add_argument(
         "--avoid-color",
         dest="avoid_colors",
         action="append",
         metavar="COLOR",
-        help="Color to exclude and use as a distance anchor. Repeat for multiple colors.",
+        help=(
+            "Exclude this color from new picks and use it as a distance anchor. "
+            "The WCAG check skips this color. Repeat for multiple colors."
+        ),
     )
     parser.add_argument(
         "--background",
@@ -128,7 +135,14 @@ def _add_common_palette_options(parser: argparse.ArgumentParser) -> None:
         metavar="COLOR",
         help="Background color to separate from. Repeat for multiple backgrounds.",
     )
-    parser.add_argument("--background-contrast", choices=_BACKGROUND_CONTRASTS)
+    parser.add_argument(
+        "--background-contrast",
+        choices=_BACKGROUND_CONTRASTS,
+        help=(
+            "With --background, wcag (alias high) requires at least 3:1 contrast "
+            "against each background. Use normal for weighted OKLab distance."
+        ),
+    )
     parser.add_argument("--colorblind-mode", choices=_COLORBLIND_MODES)
 
 

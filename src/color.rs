@@ -1,6 +1,6 @@
 use std::{fmt, str::FromStr};
 
-use crate::error::{GlasbeyError, Result};
+use crate::error::{OkPaletteError, Result};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 /// An 8-bit sRGB color.
@@ -57,6 +57,8 @@ pub enum ColorblindMode {
     All,
 }
 
+/// One color's original OKLab value followed by the OKLab value for each
+/// selected color vision deficiency simulation.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct ColorProfile {
     components: [Oklab; 4],
@@ -97,7 +99,7 @@ impl From<(u8, u8, u8)> for Rgb8 {
 }
 
 impl FromStr for Rgb8 {
-    type Err = GlasbeyError;
+    type Err = OkPaletteError;
 
     fn from_str(value: &str) -> Result<Self> {
         crate::parse::parse_hex_color(value)
@@ -111,7 +113,7 @@ impl fmt::Display for Rgb8 {
 }
 
 impl FromStr for ColorblindMode {
-    type Err = GlasbeyError;
+    type Err = OkPaletteError;
 
     fn from_str(value: &str) -> Result<Self> {
         match value {
@@ -120,7 +122,7 @@ impl FromStr for ColorblindMode {
             "tritan" => Ok(Self::Tritan),
             "red-green" | "daltonism" => Ok(Self::RedGreen),
             "all" => Ok(Self::All),
-            _ => Err(GlasbeyError::InvalidConstraintRange {
+            _ => Err(OkPaletteError::InvalidConstraintRange {
                 constraint: "colorblind_mode",
                 message: "must be 'protan', 'deutan', 'tritan', 'red-green', 'daltonism', or 'all'",
             }),
@@ -285,7 +287,7 @@ fn srgb_channel_to_linear_f64(channel: u8) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{lab, rgb};
+    use crate::test_support::{oklab, rgb};
 
     fn assert_approx(actual: f32, expected: f32) {
         assert!(
@@ -316,11 +318,11 @@ mod tests {
     #[test]
     fn converts_rgb_to_oklab_snapshots() {
         let cases = [
-            (rgb(0, 0, 0), lab(0.0, 0.0, 0.0)),
-            (rgb(255, 255, 255), lab(1.0, 0.0, 0.0)),
-            (rgb(255, 0, 0), lab(0.627_955, 0.224_863, 0.125_846)),
-            (rgb(0, 255, 0), lab(0.866_440, -0.233_888, 0.179_498)),
-            (rgb(0, 0, 255), lab(0.452_014, -0.032_457, -0.311_528)),
+            (rgb(0, 0, 0), oklab(0.0, 0.0, 0.0)),
+            (rgb(255, 255, 255), oklab(1.0, 0.0, 0.0)),
+            (rgb(255, 0, 0), oklab(0.627_955, 0.224_863, 0.125_846)),
+            (rgb(0, 255, 0), oklab(0.866_440, -0.233_888, 0.179_498)),
+            (rgb(0, 0, 255), oklab(0.452_014, -0.032_457, -0.311_528)),
         ];
 
         for (rgb, expected) in cases {
@@ -330,7 +332,7 @@ mod tests {
 
     #[test]
     fn converts_oklab_to_oklch() {
-        let oklch = lab(0.25, 3.0, 4.0).to_oklch();
+        let oklch = oklab(0.25, 3.0, 4.0).to_oklch();
 
         assert_approx(oklch.l, 0.25);
         assert_approx(oklch.c, 5.0);
@@ -339,7 +341,7 @@ mod tests {
 
     #[test]
     fn normalizes_oklch_hue() {
-        let oklch = lab(0.25, 0.0, -1.0).to_oklch();
+        let oklch = oklab(0.25, 0.0, -1.0).to_oklch();
 
         assert_approx(oklch.h, 270.0);
     }
@@ -377,7 +379,7 @@ mod tests {
         assert_eq!("all".parse(), Ok(ColorblindMode::All));
         assert!(matches!(
             "protanopia".parse::<ColorblindMode>(),
-            Err(GlasbeyError::InvalidConstraintRange {
+            Err(OkPaletteError::InvalidConstraintRange {
                 constraint: "colorblind_mode",
                 ..
             })

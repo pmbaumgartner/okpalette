@@ -25,7 +25,7 @@ pub(super) fn assign_generated_palette(
     let candidate_profiles: Vec<ColorProfile> = palette_candidates
         .iter()
         .map(|candidate| {
-            ColorProfile::from_rgb_and_normal(candidate.rgb, candidate.lab, colorblind_mode)
+            ColorProfile::from_rgb_and_normal(candidate.rgb, candidate.oklab, colorblind_mode)
         })
         .collect();
     let mut assignment = Assignment::new(fixed_colors, colorblind_mode);
@@ -85,22 +85,19 @@ impl Assignment {
 fn label_processing_order(graph: &LabelGraph, fixed_colors: &[Option<Rgb8>]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..fixed_colors.len()).collect();
     order.sort_by(|&left, &right| {
-        compare_descending_f32(
-            assignment_degree(graph, left),
-            assignment_degree(graph, right),
-        )
-        .then_with(|| {
-            compare_descending_f32(
-                fixed_assignment_neighbor_weight(graph, left, fixed_colors),
-                fixed_assignment_neighbor_weight(graph, right, fixed_colors),
-            )
-        })
-        .then_with(|| left.cmp(&right))
+        compare_descending_f32(weighted_degree(graph, left), weighted_degree(graph, right))
+            .then_with(|| {
+                compare_descending_f32(
+                    fixed_assignment_neighbor_weight(graph, left, fixed_colors),
+                    fixed_assignment_neighbor_weight(graph, right, fixed_colors),
+                )
+            })
+            .then_with(|| left.cmp(&right))
     });
     order
 }
 
-fn assignment_degree(graph: &LabelGraph, label_id: usize) -> f32 {
+fn weighted_degree(graph: &LabelGraph, label_id: usize) -> f32 {
     graph.adjacency[label_id]
         .iter()
         .map(|(_, weight)| assignment_edge_weight(*weight))
@@ -180,6 +177,9 @@ fn assigned_neighbor_distance(
     }
 }
 
+// Use a bounded search over swaps for the quadratic assignment problem.
+// Each accepted swap increases the sum of weighted squared color distances
+// across label pairs. Only labels with generated colors can trade colors.
 fn improve_with_swaps(
     assignment: &mut Assignment,
     generated_labels: &[usize],
@@ -277,13 +277,13 @@ mod tests {
     use crate::test_support::rgb;
 
     #[test]
-    fn assignment_edge_weight_flattens_normalized_graph_pressure() {
+    fn assignment_edge_weight_is_the_square_root_of_the_graph_weight() {
         assert_eq!(assignment_edge_weight(1.0), 1.0);
         assert!((assignment_edge_weight(0.25) - 0.5).abs() <= f32::EPSILON);
     }
 
     #[test]
-    fn label_processing_order_uses_flattened_assignment_weights() {
+    fn label_processing_order_sums_square_roots_of_edge_weights() {
         let graph = LabelGraph {
             adjacency: vec![
                 vec![(2, 1.0)],

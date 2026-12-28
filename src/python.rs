@@ -4,8 +4,8 @@ use pyo3::types::PyBytes;
 
 use crate::{
     parse_hex_color, render_palette_png, render_palette_svg, BackgroundContrast,
-    CandidateConstraints, ChromaRange, DistanceWeights, GlasbeyError, GridSize, HueRange,
-    LabelPaletteRequest, LightnessRange, PaletteGenerator, Rgb8,
+    CandidateConstraints, ChromaRange, DistanceWeights, GridSize, HueRange, LabelPaletteRequest,
+    LightnessRange, OkPaletteError, PaletteGenerator, Rgb8,
 };
 
 #[pyclass(name = "_PaletteGenerator")]
@@ -121,7 +121,7 @@ impl PyPaletteGenerator {
     }
 }
 
-fn parse_hex_colors(colors: Vec<String>) -> Result<Vec<Rgb8>, GlasbeyError> {
+fn parse_hex_colors(colors: Vec<String>) -> Result<Vec<Rgb8>, OkPaletteError> {
     colors.iter().map(|color| parse_hex_color(color)).collect()
 }
 
@@ -133,7 +133,7 @@ fn parse_constraints(
     lightness: Option<(f32, f32)>,
     chroma: Option<(Option<f32>, Option<f32>)>,
     hue: Option<(f32, f32)>,
-) -> Result<CandidateConstraints, GlasbeyError> {
+) -> Result<CandidateConstraints, OkPaletteError> {
     let mut constraints = CandidateConstraints::new();
     if let Some((minimum, maximum)) = lightness {
         constraints = constraints.with_lightness(LightnessRange::new(minimum, maximum)?);
@@ -147,12 +147,12 @@ fn parse_constraints(
     Ok(constraints)
 }
 
-fn parse_grid_size(grid_step: i64) -> Result<GridSize, GlasbeyError> {
-    let step = u8::try_from(grid_step).map_err(|_| GlasbeyError::InvalidConstraintRange {
+fn parse_grid_size(grid_step: i64) -> Result<GridSize, OkPaletteError> {
+    let step = u8::try_from(grid_step).map_err(|_| OkPaletteError::InvalidConstraintRange {
         constraint: "grid_size",
         message: "must be an integer in 1..=255",
     })?;
-    GridSize::try_step(step).map_err(|_| GlasbeyError::InvalidConstraintRange {
+    GridSize::try_step(step).map_err(|_| OkPaletteError::InvalidConstraintRange {
         constraint: "grid_size",
         message: "must be an integer in 1..=255",
     })
@@ -174,9 +174,9 @@ fn parse_background_contrast(
             "background must contain at least one color",
         )),
         (Some(_), Some("normal")) => Ok(Some(BackgroundContrast::Normal)),
-        (Some(_), Some("high" | "wcag")) => Ok(Some(BackgroundContrast::Wcag)),
+        (Some(_), Some("wcag" | "high")) => Ok(Some(BackgroundContrast::Wcag)),
         (Some(_), Some(_)) => Err(PyValueError::new_err(
-            "background_contrast must be 'normal', 'high', 'wcag', or None",
+            "background_contrast must be 'normal', 'wcag', 'high', or None",
         )),
     }
 }
@@ -201,7 +201,7 @@ fn palette_png_rs(
     Ok(PyBytes::new(py, &png).unbind())
 }
 
-fn to_py_value_error(error: GlasbeyError) -> PyErr {
+fn to_py_value_error(error: OkPaletteError) -> PyErr {
     PyValueError::new_err(error.to_string())
 }
 

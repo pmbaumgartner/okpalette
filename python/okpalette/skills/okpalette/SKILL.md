@@ -12,11 +12,13 @@ other code.
 ## Invocation Policy
 
 - Prefer the CLI for simple create or extend requests when JSON colors are enough.
-- Prefer the Python API for label-aware palettes, plotting previews, custom lightness/chroma/hue
-  constraints, notebooks, or richer workflows.
+- Prefer the Python API for position-aware color assignment, palette previews,
+  custom lightness/chroma/hue constraints, notebooks, or richer workflows.
 - Treat CLI stdout as JSON only. Do not parse plain text colors from stdout.
-- Use `extend`, not `create --seed-color`, when the user's existing colors must appear in the
-  returned palette. Seed colors are distance anchors.
+- Use `extend` when the user's existing colors must appear in the returned palette.
+- Both `--seed-color` and `--avoid-color` set distance anchors. The generator
+  favors distant colors and excludes exact matches. The WCAG background check
+  applies to seeds and skips colors to avoid.
 - Describe `colorblind_mode` as colorblind-aware generation under selected CVD simulations, not as
   colorblind-safe or universally accessible output.
 
@@ -50,7 +52,8 @@ The size remains the final target size; this example returns five new colors.
 
 ### User Has Labels And Positions
 
-Use Python for position-aware label colors:
+Use Python for position-aware color assignment. Each point has a category label.
+Positions guide which label gets each selected color.
 
 ```python
 from okpalette import create_label_palette
@@ -83,7 +86,7 @@ colors = create_palette(len(categories))
 color_map = dict(zip(categories, colors))
 ```
 
-Use `format="rgb01"` only when an API requires normalized RGB tuples.
+Use `format="rgb01"` only when an API requires normalized sRGB tuples.
 
 ## CLI Reference
 
@@ -120,7 +123,9 @@ okpalette extend 6 --color "#0057b8" --generated-only
 
 The command returns only the five colors needed to reach a final size of six.
 
-Use background filtering only when both options are present:
+Use background filtering only when both options are present. Prefer `wcag`
+(alias `high`) for a 3:1 contrast threshold against each supplied background.
+Adjacent colors also matter when evaluating the whole chart.
 
 ```bash
 okpalette create 12 --background "#ffffff" --background-contrast wcag

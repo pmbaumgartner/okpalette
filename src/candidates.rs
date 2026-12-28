@@ -5,7 +5,7 @@ use crate::color::{
     ColorblindMode, Oklab, Rgb8,
 };
 use crate::distance::DistanceWeights;
-use crate::error::{GlasbeyError, Result};
+use crate::error::{OkPaletteError, Result};
 
 pub(crate) const NORMAL_BACKGROUND_DISTANCE_SQUARED: f32 = 0.006;
 pub(crate) const WCAG_NON_TEXT_CONTRAST_RATIO: f64 = 3.0;
@@ -13,18 +13,18 @@ pub(crate) const WCAG_NON_TEXT_CONTRAST_RATIO: f64 = 3.0;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Candidate {
     pub(crate) rgb: Rgb8,
-    pub(crate) lab: Oklab,
+    pub(crate) oklab: Oklab,
     pub(crate) chroma: f32,
     pub(crate) hue: f32,
 }
 
 impl Candidate {
     pub(crate) fn from_rgb(rgb: Rgb8) -> Self {
-        let lab = rgb.to_oklab();
-        let oklch = lab.to_oklch();
+        let oklab = rgb.to_oklab();
+        let oklch = oklab.to_oklch();
         Self {
             rgb,
-            lab,
+            oklab,
             chroma: oklch.c,
             hue: oklch.h,
         }
@@ -34,6 +34,9 @@ impl Candidate {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 /// Resolution of the RGB candidate grid searched by a [`PaletteGenerator`](crate::PaletteGenerator).
+///
+/// Each channel starts at 0 and always includes 255. A step of 250 samples
+/// 0, 250 and 255 on each channel, giving 27 colors before filtering.
 pub enum GridSize {
     /// Search channels in steps of 16 for fast, lower-resolution generation.
     Coarse,
@@ -110,7 +113,7 @@ impl GridSize {
     pub fn try_step(step: u8) -> Result<Self> {
         NonZeroU8::new(step)
             .map(Self::Step)
-            .ok_or(GlasbeyError::InvalidGridStep)
+            .ok_or(OkPaletteError::InvalidGridStep)
     }
 
     pub(crate) fn step(self) -> u8 {
@@ -128,7 +131,7 @@ impl LightnessRange {
     pub fn new(minimum: f32, maximum: f32) -> Result<Self> {
         validate_finite_bounds("lightness", minimum, maximum)?;
         if minimum < 0.0 || maximum > 1.0 {
-            return Err(GlasbeyError::InvalidConstraintRange {
+            return Err(OkPaletteError::InvalidConstraintRange {
                 constraint: "lightness",
                 message: "bounds are outside the allowed range",
             });
@@ -155,7 +158,7 @@ impl ChromaRange {
     /// Create inclusive chroma bounds with at least one finite, non-negative endpoint.
     pub fn new(minimum: Option<f32>, maximum: Option<f32>) -> Result<Self> {
         if minimum.is_none() && maximum.is_none() {
-            return Err(GlasbeyError::InvalidConstraintRange {
+            return Err(OkPaletteError::InvalidConstraintRange {
                 constraint: "chroma",
                 message: "at least one bound must be provided",
             });
@@ -164,7 +167,7 @@ impl ChromaRange {
         validate_non_negative_bound("chroma", "maximum", maximum)?;
         if let (Some(minimum), Some(maximum)) = (minimum, maximum) {
             if minimum > maximum {
-                return Err(GlasbeyError::InvalidConstraintRange {
+                return Err(OkPaletteError::InvalidConstraintRange {
                     constraint: "chroma",
                     message: "minimum must be less than or equal to maximum",
                 });
@@ -270,7 +273,7 @@ impl CandidateConstraints {
 
     fn allows(self, candidate: Candidate) -> bool {
         self.lightness
-            .is_none_or(|range| range.contains(candidate.lab.l))
+            .is_none_or(|range| range.contains(candidate.oklab.l))
             && self
                 .chroma
                 .is_none_or(|range| range.contains(candidate.chroma))
@@ -318,7 +321,7 @@ pub(crate) fn generate_candidates_with_background_filter(
     }
 
     if candidates.len() < requested_palette_size {
-        return Err(GlasbeyError::InsufficientCandidates {
+        return Err(OkPaletteError::InsufficientCandidates {
             available: candidates.len(),
             requested: requested_palette_size,
         });
@@ -338,7 +341,7 @@ impl BackgroundFilter<'_> {
                 colorblind_mode,
             } => {
                 if !min_distance_squared.is_finite() || min_distance_squared < 0.0 {
-                    return Err(GlasbeyError::InvalidConstraintRange {
+                    return Err(OkPaletteError::InvalidConstraintRange {
                         constraint: "background",
                         message:
                             "contrast distance must be finite and greater than or equal to zero",
@@ -359,7 +362,7 @@ impl BackgroundFilter<'_> {
                 min_ratio,
             } => {
                 if !min_ratio.is_finite() || min_ratio <= 0.0 {
-                    return Err(GlasbeyError::InvalidConstraintRange {
+                    return Err(OkPaletteError::InvalidConstraintRange {
                         constraint: "background_contrast",
                         message: "WCAG contrast ratio must be finite and greater than zero",
                     });
@@ -388,7 +391,7 @@ impl BackgroundFilter<'_> {
             for &background in backgrounds {
                 let ratio = wcag_contrast_ratio(color, background);
                 if ratio < min_ratio {
-                    return Err(GlasbeyError::InsufficientBackgroundContrast {
+                    return Err(OkPaletteError::InsufficientBackgroundContrast {
                         role,
                         color: color.to_hex(),
                         background: background.to_hex(),
@@ -415,7 +418,7 @@ impl PreparedBackgroundFilter {
             } => {
                 let candidate_profile = ColorProfile::from_rgb_and_normal(
                     candidate.rgb,
-                    candidate.lab,
+                    candidate.oklab,
                     *colorblind_mode,
                 );
                 background_profiles.iter().all(|&background_profile| {
@@ -456,13 +459,13 @@ fn channel_values(step: u8) -> Vec<u8> {
 
 fn validate_finite_bounds(constraint: &'static str, minimum: f32, maximum: f32) -> Result<()> {
     if !minimum.is_finite() || !maximum.is_finite() {
-        return Err(GlasbeyError::InvalidConstraintRange {
+        return Err(OkPaletteError::InvalidConstraintRange {
             constraint,
             message: "bounds must be finite",
         });
     }
     if minimum > maximum {
-        return Err(GlasbeyError::InvalidConstraintRange {
+        return Err(OkPaletteError::InvalidConstraintRange {
             constraint,
             message: "minimum must be less than or equal to maximum",
         });
@@ -481,14 +484,14 @@ fn validate_non_negative_bound(
     };
 
     if !value.is_finite() {
-        return Err(GlasbeyError::InvalidConstraintRange {
+        return Err(OkPaletteError::InvalidConstraintRange {
             constraint,
             message: "bounds must be finite",
         });
     }
 
     if value < 0.0 {
-        return Err(GlasbeyError::InvalidConstraintRange {
+        return Err(OkPaletteError::InvalidConstraintRange {
             constraint,
             message: if label == "minimum" {
                 "minimum must be greater than or equal to zero"
@@ -503,14 +506,14 @@ fn validate_non_negative_bound(
 
 fn validate_hue_bound(value: f32) -> Result<()> {
     if !value.is_finite() {
-        return Err(GlasbeyError::InvalidConstraintRange {
+        return Err(OkPaletteError::InvalidConstraintRange {
             constraint: "hue",
             message: "bounds must be finite",
         });
     }
 
     if !(0.0..=360.0).contains(&value) {
-        return Err(GlasbeyError::InvalidConstraintRange {
+        return Err(OkPaletteError::InvalidConstraintRange {
             constraint: "hue",
             message: "bounds must be between 0 and 360 degrees",
         });
@@ -572,7 +575,7 @@ mod tests {
     fn rejects_zero_grid_step() {
         assert!(matches!(
             GridSize::try_step(0),
-            Err(GlasbeyError::InvalidGridStep)
+            Err(OkPaletteError::InvalidGridStep)
         ));
     }
 
@@ -621,7 +624,7 @@ mod tests {
             CandidateConstraints::new().with_chroma(ChromaRange::new(None, Some(0.01)).unwrap()),
         )
         .unwrap();
-        let saturated = small_candidates(
+        let high_chroma = small_candidates(
             CandidateConstraints::new().with_chroma(ChromaRange::new(Some(0.1), None).unwrap()),
         )
         .unwrap();
@@ -630,8 +633,8 @@ mod tests {
             rgb_values(&neutrals),
             vec![rgb(0, 0, 0), rgb(255, 255, 255)]
         );
-        assert!(!rgb_values(&saturated).contains(&rgb(0, 0, 0)));
-        assert!(!rgb_values(&saturated).contains(&rgb(255, 255, 255)));
+        assert!(!rgb_values(&high_chroma).contains(&rgb(0, 0, 0)));
+        assert!(!rgb_values(&high_chroma).contains(&rgb(255, 255, 255)));
     }
 
     #[test]
@@ -728,7 +731,7 @@ mod tests {
         ] {
             assert!(matches!(
                 result,
-                Err(GlasbeyError::InvalidConstraintRange { .. })
+                Err(OkPaletteError::InvalidConstraintRange { .. })
             ));
         }
         for result in [
@@ -738,13 +741,13 @@ mod tests {
         ] {
             assert!(matches!(
                 result,
-                Err(GlasbeyError::InvalidConstraintRange { .. })
+                Err(OkPaletteError::InvalidConstraintRange { .. })
             ));
         }
         for result in [HueRange::new(-1.0, 100.0), HueRange::new(0.0, 361.0)] {
             assert!(matches!(
                 result,
-                Err(GlasbeyError::InvalidConstraintRange { .. })
+                Err(OkPaletteError::InvalidConstraintRange { .. })
             ));
         }
     }
@@ -760,7 +763,7 @@ mod tests {
 
         assert!(matches!(
             error,
-            GlasbeyError::InsufficientCandidates {
+            OkPaletteError::InsufficientCandidates {
                 available: 8,
                 requested: 9
             }

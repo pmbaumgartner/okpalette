@@ -5,16 +5,20 @@ use crate::candidates::{
 };
 use crate::color::{ColorblindMode, Rgb8};
 use crate::distance::DistanceWeights;
-use crate::error::{GlasbeyError, Result};
+use crate::error::{OkPaletteError, Result};
 use crate::label::{select_label_palette, LabelPaletteOptions};
 
 /// The strategy used to keep generated colors distinct from a background.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BackgroundContrast {
-    /// Use the same perceptual OKLab separation heuristic as Python's `"normal"` mode.
+    /// Filter candidates by weighted OKLab distance, including selected
+    /// simulations. This matches Python's `"normal"` mode.
     Normal,
-    /// Require the WCAG 2.2 non-text contrast ratio of at least 3:1.
+    /// Require at least 3:1 WCAG non-text contrast against each background,
+    /// as in Python's `"wcag"` mode (alias `"high"`).
+    /// This checks relative luminance in sRGB. A chart may have other adjacent
+    /// colors that also need to meet the threshold.
     Wcag,
 }
 
@@ -33,10 +37,12 @@ pub struct PaletteGenerator {
     colorblind_mode: ColorblindMode,
 }
 
-/// Input for position-aware label palette generation.
+/// Input for position-aware color assignment.
 ///
-/// `coordinates` is a flattened array containing one `dimension`-wide point per
-/// label ID. Label IDs must be in `0..label_count`.
+/// Each point has `dimension` consecutive values in `coordinates` and one entry
+/// in `label_ids`. Points in the same category share a label ID in `0..label_count`.
+/// The ID indexes the output palette. Positions guide the assignment of the
+/// selected colors to those IDs.
 #[derive(Debug, Clone, Copy)]
 pub struct LabelPaletteRequest<'a> {
     coordinates: &'a [f64],
@@ -69,14 +75,18 @@ impl PaletteGenerator {
         Self::default()
     }
 
-    /// Replace the seed colors used as distance anchors.
+    /// Set seed colors as distance anchors. The generator favors colors far
+    /// from these seeds and excludes exact matches from new picks.
+    /// Seeds must pass any configured [WCAG check](BackgroundContrast::Wcag).
+    /// Use [`Self::extend`] to include existing colors in the result.
     #[must_use]
     pub fn seed_colors(mut self, colors: impl Into<Vec<Rgb8>>) -> Self {
         self.seed_colors = colors.into();
         self
     }
 
-    /// Replace the colors that must be excluded and used as distance anchors.
+    /// Set colors to avoid. Like seeds, these distance anchors guide selection
+    /// and exclude exact matches from new picks. They skip the WCAG check.
     #[must_use]
     pub fn avoid_colors(mut self, colors: impl Into<Vec<Rgb8>>) -> Self {
         self.avoid_colors = colors.into();
@@ -91,7 +101,7 @@ impl PaletteGenerator {
     ) -> Result<Self> {
         let colors = colors.into();
         if colors.is_empty() {
-            return Err(GlasbeyError::InvalidConstraintRange {
+            return Err(OkPaletteError::InvalidConstraintRange {
                 constraint: "background",
                 message: "must contain at least one color",
             });
@@ -114,7 +124,7 @@ impl PaletteGenerator {
         self
     }
 
-    /// Set the relative OKLab lightness and chroma distance weights.
+    /// Set the [weights](DistanceWeights) for OKLab lightness and the a and b axes.
     #[must_use]
     pub fn distance_weights(mut self, weights: DistanceWeights) -> Self {
         self.weights = weights;
@@ -135,13 +145,12 @@ impl PaletteGenerator {
 
     /// Extend `colors` to `target_size`, returning the existing colors first.
     pub fn extend(&self, colors: &[Rgb8], target_size: usize) -> Result<Vec<Rgb8>> {
-        let generated_count =
-            target_size
-                .checked_sub(colors.len())
-                .ok_or(GlasbeyError::InvalidConstraintRange {
-                    constraint: "target_size",
-                    message: "must be greater than or equal to the existing palette length",
-                })?;
+        let generated_count = target_size.checked_sub(colors.len()).ok_or(
+            OkPaletteError::InvalidConstraintRange {
+                constraint: "target_size",
+                message: "must be greater than or equal to the existing palette length",
+            },
+        )?;
         let generated = self.generate_with_extra_seeds(generated_count, colors)?;
         let mut palette = Vec::with_capacity(target_size);
         palette.extend_from_slice(colors);
@@ -154,7 +163,7 @@ impl PaletteGenerator {
         self.generate_with_extra_seeds(count, colors)
     }
 
-    /// Generate a position-aware color for every label ID in `request`.
+    /// Assign a color to each label ID, favoring distinct colors for nearby groups.
     pub fn generate_for_labels(&self, request: LabelPaletteRequest<'_>) -> Result<Vec<Rgb8>> {
         let default_fixed_colors;
         let fixed_colors = match request.fixed_colors {
@@ -275,14 +284,17 @@ impl<'a> LabelPaletteRequest<'a> {
         self
     }
 
-    /// Set the number of nearest spatial neighbors considered for each point.
+    /// For each sampled point, consider up to `neighbors` nearest points with
+    /// other labels. Several of those points can share the same label.
     #[must_use]
     pub fn neighbors(mut self, neighbors: usize) -> Self {
         self.neighbors = neighbors;
         self
     }
 
-    /// Limit deterministic spatial sampling, or pass `None` to use every point.
+    /// Limit graph construction to a deterministic sample by label.
+    /// Each represented label gets at least one point. Within each label,
+    /// sampling follows input order. Pass `None` to use every point.
     #[must_use]
     pub fn max_points(mut self, max_points: Option<usize>) -> Self {
         self.max_points = max_points;

@@ -292,10 +292,10 @@ def _fixture_quality(mapping: Mapping[str, str]) -> float:
 
 
 def _oklab_distance_squared(left: str, right: str) -> float:
-    left_lab = _hex_to_oklab(left)
-    right_lab = _hex_to_oklab(right)
+    left_oklab = _hex_to_oklab(left)
+    right_oklab = _hex_to_oklab(right)
     return sum(
-        (left_value - right_value) ** 2 for left_value, right_value in zip(left_lab, right_lab)
+        (left_value - right_value) ** 2 for left_value, right_value in zip(left_oklab, right_oklab)
     )
 
 

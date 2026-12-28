@@ -255,7 +255,7 @@ def test_label_palette_position_review_artifact_is_written() -> None:
         positions,
         labels,
         [
-            ("First seen (default)", first_seen),
+            ("Assigned in first-seen order", first_seen),
             ("Position aware", position_aware),
             ("Position aware + WCAG", position_aware_wcag),
             ("Position aware + CVD all", position_aware_cvd_all),
@@ -340,7 +340,7 @@ def test_label_palette_3d_position_review_artifact_is_written() -> None:
         positions,
         labels,
         [
-            ("First seen (default)", first_seen),
+            ("Assigned in first-seen order", first_seen),
             ("Position aware", position_aware),
             ("Position aware + WCAG", position_aware_wcag),
             ("Position aware + CVD all", position_aware_cvd_all),

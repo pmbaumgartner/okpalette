@@ -45,6 +45,8 @@ pub(super) fn deterministic_sample(geometry: ValidatedLabelGeometry<'_>) -> Vec<
         .sum();
 
     if remaining_budget > 0 && remaining_points > 0 {
+        // Use the largest remainder method for the extra slots. Give each label
+        // its whole share first, then award leftovers by descending remainder.
         let mut fractions = Vec::new();
         let mut assigned = 0usize;
 
