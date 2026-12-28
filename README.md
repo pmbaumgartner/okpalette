@@ -33,27 +33,17 @@ categories or labeling them directly.
 
 ## Install
 
-```bash
-pip install okpalette
-```
+| Use | Install | CLI help |
+| --- | --- | --- |
+| [Run once](https://docs.astral.sh/uv/guides/tools/) | None | `uvx okpalette --help` |
+| [CLI across projects](https://docs.astral.sh/uv/concepts/tools/) | `uv tool install okpalette` | `okpalette --help` |
+| [Python library and CLI in a uv project](https://docs.astral.sh/uv/guides/projects/) | `uv add okpalette` | `uv run okpalette --help` |
+| Active Python environment | `pip install okpalette` | `okpalette --help` |
 
-With uv:
+`uvx` is shorthand for `uv tool run`. If uv warns about `PATH` after installing
+the CLI, run `uv tool update-shell` and open a new terminal.
 
-```bash
-uv add okpalette
-```
-
-Run the CLI without installing, as a [uv tool](https://docs.astral.sh/uv/concepts/tools/):
-
-```bash
-uvx okpalette create 8
-```
-
-Rust:
-
-```bash
-cargo add okpalette
-```
+For Rust, run `cargo add okpalette`.
 
 ## Quickstart
 
@@ -87,10 +77,10 @@ colors = create_label_palette(positions, labels)
 # {"control": "#90ff00", "treated": "#000058", "outlier": "#ff38ff"}
 ```
 
-From a shell:
+Generate eight colors with `uvx`.
 
 ```bash
-okpalette create 8
+uvx okpalette create 8
 # {"colors":["#000058","#90ff00","#ff38ff","#886800","#1058ff","#88c8ff","#800078","#ffa038"],"format":"hex"}
 ```
 
@@ -450,26 +440,24 @@ png = palette_png(colors)
 
 ## CLI
 
-The CLI covers palette creation and extension:
+Use `okpalette --help` to list commands or `okpalette extend --help` for
+command examples. Prefix either with `uvx` or `uv run` as shown [above](#install).
 
 ```bash
-okpalette create 10
-okpalette create 5 --format rgb
-okpalette create 12 --colorblind-mode red-green
-okpalette extend 12 --color "#0057b8" --color "#ffd700"
-okpalette extend 10 --color "#0057b8" --generated-only
+okpalette create 3
+# {"colors":["#000058","#90ff00","#ff38ff"],"format":"hex"}
+okpalette create 6 --background "#fff" --background-contrast wcag
+okpalette extend 5 --color "#0057b8" --color "#ffd700"
 ```
 
-`okpalette create` and `okpalette extend` always write JSON on success, with
-the stable shape:
+- `create SIZE` generates a new palette.
+- `extend TARGET_SIZE` counts existing colors toward the total. The example
+  keeps two colors and adds three. Add `--generated-only` to print just the three.
+- `install-skill` copies the [agent skill](#agent-skill) for Codex or Claude Code.
 
-```json
-{"colors":["#000058","#90ff00","#ff38ff"],"format":"hex"}
-```
-
-For `--format rgb` and `--format rgb01`, tuple colors are serialized as JSON
-arrays. Validation and generation errors write a short message to stderr and
-leave stdout empty.
+Quote colors that start with `#`. Both palette commands print JSON. Use
+`--format rgb` for integer arrays (0–255) or `--format rgb01` for floats (0–1).
+Errors go to stderr and leave stdout empty.
 
 ## Rust API
 
@@ -528,18 +516,13 @@ full API on [docs.rs](https://docs.rs/okpalette).
 
 ## Agent Skill
 
-`okpalette` includes an optional packaged agent skill for simple JSON CLI usage.
-Install it into a personal Codex or Claude skill directory:
-
 ```bash
 okpalette install-skill --agent codex
 okpalette install-skill --agent claude
 ```
 
-Use `--dry-run` to print the target path without writing, and `--overwrite` to
-replace an existing installed skill. The Codex installer respects `$CODEX_HOME`
-and otherwise writes under `~/.codex`; Claude skills are installed under
-`~/.claude`.
+Use `--dry-run` to preview the path or `--overwrite` to replace an existing
+skill. Codex uses `$CODEX_HOME` (default `~/.codex`). Claude Code uses `~/.claude`.
 
 ## Python API Reference
 

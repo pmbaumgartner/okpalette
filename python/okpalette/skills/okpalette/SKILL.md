@@ -14,7 +14,8 @@ other code.
 - Prefer the CLI for simple create or extend requests when JSON colors are enough.
 - Prefer the Python API for position-aware color assignment, palette previews,
   custom lightness/chroma/hue constraints, notebooks, or richer workflows.
-- Treat CLI stdout as JSON only. Do not parse plain text colors from stdout.
+- Parse stdout as JSON for successful `create` and `extend` commands. Help and
+  `install-skill` print plain text.
 - Use `extend` when the user's existing colors must appear in the returned palette.
 - Both `--seed-color` and `--avoid-color` set distance anchors. The generator
   favors distant colors and excludes exact matches. The WCAG background check
@@ -90,55 +91,27 @@ Use `format="rgb01"` only when an API requires normalized sRGB tuples.
 
 ## CLI Reference
 
-Create a palette:
+Use `uvx okpalette` for one run, `uv run okpalette` for a project dependency,
+or `okpalette` after `uv tool install okpalette`. For help, append `--help`
+to the command, as in `okpalette extend --help`.
 
-```bash
-okpalette create 8
-```
-
-The success output is JSON:
+`okpalette create 2` prints JSON.
 
 ```json
 {"colors":["#000058","#90ff00"],"format":"hex"}
 ```
 
-Select RGB tuple formats when the caller asks for them:
-
-```bash
-okpalette create 5 --format rgb
-okpalette create 5 --format rgb01
-```
-
-Extend existing colors:
-
-```bash
-okpalette extend 8 --color "#0057b8" --color "#ffd700"
-```
-
-Return only generated colors while using existing colors as anchors:
-
-```bash
-okpalette extend 6 --color "#0057b8" --generated-only
-```
-
-The command returns only the five colors needed to reach a final size of six.
-
-Use background filtering only when both options are present. Prefer `wcag`
-(alias `high`) for a 3:1 contrast threshold against each supplied background.
-Adjacent colors also matter when evaluating the whole chart.
+Use `--format rgb` for integer arrays (0–255) or `--format rgb01` for floats (0–1).
+Pair `--background` with `--background-contrast`. Prefer `wcag` (alias `high`)
+for at least 3:1 contrast against each background. Check adjacent colors separately.
 
 ```bash
 okpalette create 12 --background "#ffffff" --background-contrast wcag
-```
-
-Use colorblind-aware generation when requested:
-
-```bash
 okpalette create 12 --colorblind-mode red-green
-okpalette create 12 --colorblind-mode all
 ```
 
-Supported CLI modes are `protan`, `deutan`, `tritan`, `red-green`, and `all`. 
+Use `--colorblind-mode` on request. Modes are `protan`, `deutan`, `tritan`,
+`red-green` (alias `daltonism`), and `all`.
 
 ## Python API
 

@@ -13,12 +13,71 @@ from okpalette import _cli, create_palette
 from okpalette.skill_installer import load_packaged_skill
 
 
-def test_help_exits_successfully(capsys: pytest.CaptureFixture[str]) -> None:
-    assert _cli.main(["--help"]) == 0
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        (
+            [],
+            (
+                "create",
+                "extend",
+                "install-skill",
+                "uvx okpalette create --help",
+                "uv tool install okpalette",
+                "uv run okpalette create 8",
+            ),
+        ),
+        (["create"], ("Number of colors", "empty palette", "okpalette create 8")),
+        (
+            ["extend"],
+            ("Final size, including existing colors", "--generated-only", "okpalette extend 5"),
+        ),
+        (
+            ["install-skill"],
+            ("Codex", "Claude Code", "Replace", "without writing", "--agent codex --dry-run"),
+        ),
+    ],
+)
+def test_help_describes_commands_and_examples(
+    command: list[str], expected: tuple[str, ...], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _cli.main([*command, "--help"]) == 0
 
     captured = capsys.readouterr()
-    assert "usage:" in captured.out
     assert captured.err == ""
+    help_text = " ".join(captured.out.split())
+    assert "usage:" in help_text
+    for phrase in expected:
+        assert phrase in help_text
+
+
+@pytest.mark.parametrize("command", [[], ["create"], ["extend"], ["install-skill"]])
+def test_missing_arguments_point_to_help(
+    command: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _cli.main(command) == 2
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert " ".join(["okpalette", *command, "--help"]) in captured.err
+
+
+@pytest.mark.parametrize("command", ["create", "extend"])
+def test_palette_help_explains_inputs_and_output(
+    command: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _cli.main([command, "--help"]) == 0
+
+    # argparse can wrap a hyphenated flag or value in a narrow terminal.
+    help_text = " ".join(capsys.readouterr().out.split()).replace("- ", "-")
+    assert "JSON" in help_text
+    assert "3 or 6 hex digits" in help_text
+    assert "hex strings (default)" in help_text
+    assert "0 to 255" in help_text
+    assert "0 to 1" in help_text
+    assert "Requires --background-contrast" in help_text
+    assert "3:1" in help_text
+    assert "red-green (alias daltonism)" in help_text
 
 
 def test_create_outputs_json_hex_palette(capsys: pytest.CaptureFixture[str]) -> None:

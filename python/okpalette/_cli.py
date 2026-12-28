@@ -53,9 +53,21 @@ class _ArgumentParser(argparse.ArgumentParser):
 def build_parser() -> argparse.ArgumentParser:
     parser = _ArgumentParser(
         prog="okpalette",
-        description="Create deterministic OKLab categorical palettes.",
+        description="Generate deterministic color palettes for categorical data.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Examples\n"
+            "  okpalette create 8\n"
+            "  okpalette extend --help\n\n"
+            "With uv\n"
+            "  Run once         uvx okpalette create --help\n"
+            "  Install the CLI  uv tool install okpalette\n"
+            "  Project version  uv run okpalette create 8"
+        ),
     )
     subparsers = parser.add_subparsers(
+        title="commands",
+        metavar="COMMAND",
         dest="command",
         required=True,
         parser_class=_ArgumentParser,
@@ -63,87 +75,128 @@ def build_parser() -> argparse.ArgumentParser:
 
     create = subparsers.add_parser(
         "create",
-        help="Create a deterministic palette.",
+        help="Generate a new palette as JSON.",
+        description="Generate SIZE colors and print the palette as JSON.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Examples\n"
+            "  okpalette create 8\n"
+            '  okpalette create 6 --background "#fff" --background-contrast wcag'
+        ),
     )
-    create.add_argument("size", type=int, metavar="SIZE")
+    create.add_argument(
+        "size", type=int, metavar="SIZE", help="Number of colors. Use 0 for an empty palette."
+    )
     _add_common_palette_options(create)
     create.set_defaults(func=_create_command)
 
     extend = subparsers.add_parser(
         "extend",
-        help="Extend an existing palette.",
+        help="Add colors to an existing palette and print JSON.",
+        description="Extend the palette and print JSON with existing colors first, in order.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Keep two colors and add three\n"
+            '  okpalette extend 5 --color "#0057b8" --color "#ffd700"'
+        ),
     )
-    extend.add_argument("target_size", type=int, metavar="TARGET_SIZE")
+    extend.add_argument(
+        "target_size",
+        type=int,
+        metavar="TARGET_SIZE",
+        help="Final size, including existing colors.",
+    )
     extend.add_argument(
         "--color",
         dest="colors",
         action="append",
         required=True,
-        metavar="COLOR",
-        help="Existing palette color. Repeat for multiple colors.",
+        metavar="HEX",
+        help="Repeat for each existing color.",
     )
     extend.add_argument(
         "--generated-only",
         action="store_true",
-        help=(
-            "Return only the colors needed to reach TARGET_SIZE instead of prepending "
-            "existing colors."
-        ),
+        help="Print only the new colors.",
     )
     _add_common_palette_options(extend)
     extend.set_defaults(func=_extend_command)
 
     install = subparsers.add_parser(
         "install-skill",
-        help="Install the packaged agent skill.",
+        help="Install the skill for Codex or Claude Code.",
+        description="Install the okpalette skill and print its path.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Preview the destination\n  okpalette install-skill --agent codex --dry-run",
     )
-    install.add_argument("--agent", choices=_AGENTS, required=True)
-    install.add_argument("--overwrite", action="store_true")
-    install.add_argument("--dry-run", action="store_true")
+    install.add_argument(
+        "--agent",
+        choices=_AGENTS,
+        required=True,
+        help="Codex ($CODEX_HOME or ~/.codex) or Claude Code (~/.claude).",
+    )
+    install.add_argument("--overwrite", action="store_true", help="Replace an existing skill.")
+    install.add_argument(
+        "--dry-run", action="store_true", help="Print the path without writing files."
+    )
     install.set_defaults(func=_install_skill_command)
 
     return parser
 
 
 def _add_common_palette_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--format", choices=_COLOR_FORMATS, default="hex")
     parser.add_argument(
+        "--format",
+        choices=_COLOR_FORMATS,
+        default="hex",
+        help="hex strings (default), rgb integer arrays (0 to 255) or rgb01 float arrays (0 to 1).",
+    )
+    parser.add_argument(
+        "--colorblind-mode",
+        choices=_COLORBLIND_MODES,
+        metavar="MODE",
+        help=(
+            "Optimize for protan, deutan, tritan or all three simulations ('all'). "
+            "Use red-green (alias daltonism) for protan and deutan. Off by default."
+        ),
+    )
+    colors = parser.add_argument_group(
+        "color inputs",
+        'Use 3 or 6 hex digits with optional #. Quote "#fff" in a shell.',
+    )
+    colors.add_argument(
         "--seed-color",
         dest="seed_colors",
         action="append",
-        metavar="COLOR",
+        metavar="HEX",
         help=(
-            "Use this seed as a distance anchor. New picks favor distant colors "
-            "and exclude exact matches. "
-            "Seeds must pass any WCAG background check. Repeat for multiple seeds."
+            "Exclude this seed and favor distant colors. "
+            "Seeds must pass any WCAG check. Repeatable."
         ),
     )
-    parser.add_argument(
+    colors.add_argument(
         "--avoid-color",
         dest="avoid_colors",
         action="append",
-        metavar="COLOR",
-        help=(
-            "Exclude this color from new picks and use it as a distance anchor. "
-            "The WCAG check skips this color. Repeat for multiple colors."
-        ),
+        metavar="HEX",
+        help="Like --seed-color, but skip the WCAG check for this color. Repeatable.",
     )
-    parser.add_argument(
+    colors.add_argument(
         "--background",
         dest="background",
         action="append",
-        metavar="COLOR",
-        help="Background color to separate from. Repeat for multiple backgrounds.",
+        metavar="HEX",
+        help="Requires --background-contrast. Repeatable.",
     )
-    parser.add_argument(
+    colors.add_argument(
         "--background-contrast",
         choices=_BACKGROUND_CONTRASTS,
+        metavar="MODE",
         help=(
-            "With --background, wcag (alias high) requires at least 3:1 contrast "
-            "against each background. Use normal for weighted OKLab distance."
+            "Requires --background. Use wcag (alias high) for at least 3:1 contrast "
+            "on each background or normal for weighted OKLab distance."
         ),
     )
-    parser.add_argument("--colorblind-mode", choices=_COLORBLIND_MODES)
 
 
 def _palette_options(args: argparse.Namespace) -> _PaletteCliOptions:
@@ -222,6 +275,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except _ArgumentError as error:
         print(error.parser.format_usage(), file=sys.stderr, end="")
         print(f"error: {error}", file=sys.stderr)
+        print(f"Run '{error.parser.prog} --help' for examples.", file=sys.stderr)
         return 2
     except _ParserExit as exit_error:
         return exit_error.status
