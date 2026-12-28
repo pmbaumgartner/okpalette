@@ -67,6 +67,11 @@ def test_zero_sized_palette_is_empty() -> None:
     assert extend_palette([], 0, include_existing=False) == []
 
 
+def test_zero_sized_palette_still_validates_options() -> None:
+    with pytest.raises(ValueError, match="grid_size"):
+        create_palette(0, grid_size=0)
+
+
 @pytest.mark.parametrize(
     "call",
     [
@@ -89,6 +94,27 @@ def test_extend_palette_includes_existing_colors_first() -> None:
     assert len(palette) == 5
     assert palette[:2] == ["#ff0000", "#00ff00"]
     assert len(set(palette)) == len(palette)
+
+
+def test_extend_palette_excludes_avoided_colors() -> None:
+    existing = ["#0057b8"]
+    excluded = extend_palette(existing, 2)[1]
+    palette = extend_palette(existing, 2, avoid_colors=[excluded])
+
+    assert len(palette) == 2
+    assert palette[0] == existing[0]
+    assert excluded not in palette
+
+
+def test_editing_extended_palette_leaves_input_and_repeat_calls_unchanged() -> None:
+    existing = ["#0057b8"]
+    palette = extend_palette(existing, 2)
+    expected = palette.copy()
+
+    palette.clear()
+
+    assert existing == ["#0057b8"]
+    assert extend_palette(existing, 2) == expected
 
 
 @pytest.mark.parametrize("format", ["hex", "rgb", "rgb01"])

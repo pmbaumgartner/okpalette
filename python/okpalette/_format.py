@@ -53,16 +53,6 @@ def normalize_color_sequence(
         raise ValueError(f"{name} must be a sequence of colors") from error
 
 
-def normalize_optional_color(color: Optional[ColorLike], name: str) -> Optional[str]:
-    if color is None:
-        return None
-
-    try:
-        return normalize_color(color)
-    except ValueError as error:
-        raise ValueError(f"{name} must be a hex string, RGB tuple, or None") from error
-
-
 def normalize_background_colors(background: Optional[BackgroundLike], name: str) -> List[str]:
     if background is None:
         return []
@@ -155,9 +145,10 @@ def coerce_float(value: object, name: str) -> float:
     return float(value)
 
 
-def convert_hex_palette(colors: Sequence[str], output_format: ColorFormat) -> Palette:
+def convert_hex_palette(colors: List[str], output_format: ColorFormat) -> Palette:
+    """Convert a freshly generated palette, reusing the list for hex output."""
     if output_format == "hex":
-        return list(colors)
+        return colors
 
     rgb_colors = [_hex_to_rgb(color) for color in colors]
     if output_format == "rgb":

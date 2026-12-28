@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from typing import Any, Hashable, cast
+from unittest.mock import patch
 
 import pytest
 
@@ -17,6 +18,14 @@ def test_label_palette_returns_first_seen_label_mapping() -> None:
 
     assert list(palette) == ["beta", "alpha", ("tuple", 1)]
     assert len(set(palette.values())) == 3
+
+
+def test_one_dimensional_rows_match_scalar_positions() -> None:
+    positions = [0.0, 1.0, 10.0]
+    labels = ["a", "b", "c"]
+    rows = [(x,) for x in positions]
+
+    assert raw_label_palette(rows, labels) == raw_label_palette(positions, labels)
 
 
 def test_label_palette_supports_integer_tuple_and_fixed_labels() -> None:
@@ -96,6 +105,9 @@ def test_empty_label_palette_returns_empty_dict() -> None:
     [
         lambda: create_label_palette([0.0], ["a", "b"]),
         lambda: create_label_palette([(0.0, 0.0), (1.0,)], ["a", "b"]),
+        lambda: create_label_palette([0.0, (1.0,)], ["a", "b"]),
+        lambda: create_label_palette([()], ["a"]),
+        lambda: create_label_palette([(0.0, 1.0, 2.0, 3.0)], ["a"]),
         lambda: create_label_palette([math.nan], ["a"]),
         lambda: create_label_palette([0.0], [[1]]),
         lambda: create_label_palette([0.0], ["a"], neighbors=0),
@@ -111,8 +123,27 @@ def test_label_palette_invalid_inputs_raise_value_error(call: object) -> None:
 
 
 def test_label_palette_rejects_too_small_sampling_budget_for_label_count() -> None:
+    x = [0.0, 1.0, 2.0]
+    labels = ["a", "b", "c"]
     with pytest.raises(ValueError, match="max_points"):
-        create_label_palette([0.0, 1.0, 2.0], ["a", "b", "c"], max_points=2)
+        create_label_palette(x, labels, max_points=2)
+    with pytest.raises(ValueError, match="max_points"):
+        create_label_palette_from_columns(
+            {"x": x, "label": labels}, positions=["x"], label="label", max_points=2
+        )
+
+
+def test_label_palette_default_sampling_budget() -> None:
+    # Check the forwarded default without generating a 50,001-color palette on failure.
+    with patch("okpalette._generate_label_palette_hex", return_value=["#123456"]) as generate:
+        create_label_palette([0.0], ["a"])
+        assert generate.call_args.kwargs["max_points"] == 50_000
+
+        generate.reset_mock()
+        create_label_palette_from_columns(
+            {"x": [0.0], "label": ["a"]}, positions=["x"], label="label"
+        )
+        assert generate.call_args.kwargs["max_points"] == 50_000
 
 
 class ColumnWithToNumpy:
@@ -152,6 +183,34 @@ def test_label_palette_from_columns_uses_dataframe_duck_typing() -> None:
     )
 
     assert list(palette) == ["left", "right", "other"]
+
+
+def test_label_palette_from_columns_uses_every_position_axis() -> None:
+    x = [0.0, 1.0, 2.0, 3.0]
+    y = [0.0, 100.0, 0.0, 100.0]
+    labels = ["a", "b", "c", "d"]
+    data = {"x": x, "y": y, "zero": [0.0] * 4, "label": labels}
+    expected = create_label_palette(list(zip(x, y)), labels, neighbors=1, grid_size="coarse")
+
+    # The last axis changes which labels are nearest neighbors.
+    assert expected != create_label_palette(x, labels, neighbors=1, grid_size="coarse")
+    for axes in (["x", "y"], ["x", "zero", "y"]):
+        assert create_label_palette_from_columns(
+            data, positions=axes, label="label", neighbors=1, grid_size="coarse"
+        ) == expected
+
+
+def test_label_palette_from_one_column_preserves_fixed_rgb_colors() -> None:
+    data = {"x": [0.0, 1.0], "label": ["brand", "other"]}
+    palette = create_label_palette_from_columns(
+        data,
+        positions=["x"],
+        label="label",
+        fixed_colors={"brand": "#123456"},
+        format="rgb",
+    )
+
+    assert palette["brand"] == (18, 52, 86)
 
 
 def test_label_palette_from_columns_rejects_mismatched_columns() -> None:

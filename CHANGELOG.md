@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+### Fixed
+
+- The CLI now reports a short error when a requested palette size exceeds the
+  native integer range.
+
 ## 1.1.1 - 2026-10-05
 
 ### Changed

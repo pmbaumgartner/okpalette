@@ -2,13 +2,23 @@ from __future__ import annotations
 
 import json
 import tomllib
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from conftest import HEX_COLOR_RE
-from okpalette import _cli
+from okpalette import _cli, create_palette
+from okpalette.skill_installer import load_packaged_skill
+
+
+def test_help_exits_successfully(capsys: pytest.CaptureFixture[str]) -> None:
+    assert _cli.main(["--help"]) == 0
+
+    captured = capsys.readouterr()
+    assert "usage:" in captured.out
+    assert captured.err == ""
 
 
 def test_create_outputs_json_hex_palette(capsys: pytest.CaptureFixture[str]) -> None:
@@ -38,6 +48,14 @@ def test_create_serializes_tuple_formats_as_json_arrays(
 
 
 def test_create_accepts_common_palette_options(capsys: pytest.CaptureFixture[str]) -> None:
+    generate = partial(
+        create_palette,
+        seed_colors=["#ff0000"],
+        background="#ffffff",
+        background_contrast="normal",
+        colorblind_mode="red-green",
+    )
+    excluded = generate(1)[0]
     exit_code = _cli.main(
         [
             "create",
@@ -45,7 +63,7 @@ def test_create_accepts_common_palette_options(capsys: pytest.CaptureFixture[str
             "--seed-color",
             "#ff0000",
             "--avoid-color",
-            "#000000",
+            excluded,
             "--background",
             "#ffffff",
             "--background-contrast",
@@ -60,14 +78,17 @@ def test_create_accepts_common_palette_options(capsys: pytest.CaptureFixture[str
     assert exit_code == 0
     assert captured.err == ""
     assert len(payload["colors"]) == 3
+    assert excluded not in payload["colors"]
+    assert payload["colors"] == generate(3, avoid_colors=[excluded])
 
 
 def test_create_accepts_daltonism_alias(capsys: pytest.CaptureFixture[str]) -> None:
-    exit_code = _cli.main(["create", "2", "--colorblind-mode", "daltonism"])
+    exit_code = _cli.main(["create", "3", "--colorblind-mode", "daltonism"])
 
     captured = capsys.readouterr()
     assert exit_code == 0
     assert captured.err == ""
+    assert json.loads(captured.out)["colors"] == create_palette(3, colorblind_mode="red-green")
 
 
 def test_extend_outputs_json_and_preserves_existing_colors(
@@ -81,6 +102,20 @@ def test_extend_outputs_json_and_preserves_existing_colors(
     assert payload["format"] == "hex"
     assert len(payload["colors"]) == 4
     assert payload["colors"][:2] == ["#ff0000", "#00ff00"]
+
+
+@pytest.mark.parametrize(
+    ("output_format", "channels"),
+    [("rgb", [0, 128, 255]), ("rgb01", [0.0, 128 / 255, 1.0])],
+)
+def test_extend_serializes_existing_color_in_requested_format(
+    output_format: str, channels: list[float], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _cli.main(["extend", "1", "--color", "#0080ff", "--format", output_format]) == 0
+
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert json.loads(captured.out) == {"format": output_format, "colors": [channels]}
 
 
 def test_extend_generated_only_omits_existing_colors(capsys: pytest.CaptureFixture[str]) -> None:
@@ -146,6 +181,20 @@ def test_api_validation_failure_leaves_stdout_empty(
     assert "Traceback" not in captured.err
 
 
+@pytest.mark.parametrize(
+    "args", [["create", str(2**64)], ["extend", str(2**64), "--color", "#f00"]]
+)
+def test_oversized_palette_reports_a_short_error(
+    args: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _cli.main(args) == 1
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert len(captured.err.splitlines()) == 1
+    assert captured.err.startswith("error: ")
+
+
 def test_invalid_arguments_leave_stdout_empty(capsys: pytest.CaptureFixture[str]) -> None:
     exit_code = _cli.main(["extend", "4"])
 
@@ -172,6 +221,28 @@ def test_install_skill_dry_run_reports_target_and_writes_nothing(
     assert captured.out == f"Would install codex skill: {destination}\n"
     assert captured.err == ""
     assert not destination.exists()
+
+
+def test_install_skill_overwrite_replaces_existing_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path))
+    destination = tmp_path / "skills" / "okpalette" / "SKILL.md"
+    destination.parent.mkdir(parents=True)
+    destination.write_text("existing\n", encoding="utf-8")
+
+    args = ["install-skill", "--agent", "codex"]
+    assert _cli.main(args) == 1
+    assert destination.read_text(encoding="utf-8") == "existing\n"
+    assert "--overwrite" in capsys.readouterr().err
+
+    assert _cli.main([*args, "--overwrite"]) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert captured.out == f"Installed codex skill: {destination}\n"
+    assert destination.read_text(encoding="utf-8") == load_packaged_skill()
 
 
 def test_console_script_entry_point_is_declared() -> None:

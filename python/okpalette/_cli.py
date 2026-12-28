@@ -211,7 +211,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     except _ParserExit as exit_error:
         return exit_error.status
-    except (FileExistsError, ImportError, OSError, TypeError, ValueError) as error:
+    except (ImportError, OSError, OverflowError, TypeError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
 

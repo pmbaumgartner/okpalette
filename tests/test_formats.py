@@ -60,10 +60,17 @@ def test_hex_inputs_accept_short_full_optional_hash_and_case(
         ((255, 128, 1), "#ff8001"),
         ((2, 1, 0), "#020100"),
         ((0.0, 0.5, 1.0), "#0080ff"),
+        ((1.0, 0.0, 0.0), "#ff0000"),
     ],
 )
 def test_rgb_tuples_are_normalized(color: object, expected: str) -> None:
     assert extend_palette([cast(Any, color)], 1) == [expected]
+
+
+@pytest.mark.parametrize("red", [-0.001, 1.001, float("nan"), float("inf")])
+def test_rgb01_inputs_are_validated_before_rounding(red: float) -> None:
+    with pytest.raises(ValueError):
+        extend_palette([(red, 0.0, 0.0)], 1)
 
 
 @pytest.mark.parametrize(
